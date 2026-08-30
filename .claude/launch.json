@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "varlik-takip",
+      "runtimeExecutable": "powershell.exe",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\Enes\\AppData\\Local\\Temp\\claude\\C--Users-Enes-Desktop-App\\2ae4a767-ae6f-4e6b-b303-ae0e758793f6\\scratchpad\\devserver.ps1"],
+      "port": 8123
+    }
+  ]
+}
