@@ -1104,8 +1104,12 @@ function init() {
     }
   });
 
-  // Servis çalışıcısı (PWA / çevrimdışı)
-  if ('serviceWorker' in navigator) {
+  // Servis çalışıcısı (PWA / çevrimdışı). Native Android sarmalayıcısında (Capacitor,
+  // origin "https://localhost") hiç kaydetmiyoruz: APK zaten tüm dosyaları paketinde
+  // taşır, servis çalışıcısı sadece gerçek web/PWA sürümünde anlamlı. sw.js zaten bu
+  // origin'de kendini kaldırıyor; burada baştan hiç çağırmayarak yeni kurulumlarda
+  // gereksiz kayıt/önbellek oluşmasının önüne geçiyoruz.
+  if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
