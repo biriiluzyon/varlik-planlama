@@ -1,4 +1,4 @@
-const CACHE = 'varlik-takip-v6';
+const CACHE = 'varlik-takip-v7';
 const ASSETS = [
   './',
   './index.html',
