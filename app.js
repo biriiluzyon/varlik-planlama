@@ -707,7 +707,42 @@ function switchTab(name) {
    Olay bağlama
    --------------------------------------------------------------------- */
 
+/* ---------------------------------------------------------------------
+   Tema (aydınlık / koyu)
+   --------------------------------------------------------------------- */
+
+function effectiveTheme() {
+  const forced = document.documentElement.getAttribute('data-theme');
+  if (forced === 'dark' || forced === 'light') return forced;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function updateThemeToggleIcon() {
+  const btn = document.getElementById('theme-toggle');
+  if (!btn) return;
+  const dark = effectiveTheme() === 'dark';
+  btn.textContent = dark ? '☀️' : '🌙';
+  const meta = document.getElementById('meta-theme-color');
+  if (meta) meta.setAttribute('content', dark ? '#191919' : '#ffffff');
+}
+
+function initThemeToggle() {
+  updateThemeToggleIcon();
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('vt_theme', next); } catch (e) {}
+    updateThemeToggleIcon();
+  });
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (!document.documentElement.getAttribute('data-theme')) updateThemeToggleIcon();
+    });
+  }
+}
+
 function init() {
+  initThemeToggle();
   populateCategorySelects();
   document.getElementById('h-tarih').value = todayISO();
   document.getElementById('ha-ay').value = currentMonthKey();

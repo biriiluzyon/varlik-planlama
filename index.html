@@ -3,8 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" id="meta-theme-color">
 <title>Varlık ve Harcama Takip</title>
+<script>
+  // Kayıtlı tema tercihini CSS boyanmadan önce uygula (aydınlık/koyu geçişte titreme olmasın)
+  try {
+    var t = localStorage.getItem('vt_theme');
+    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
@@ -32,6 +39,7 @@
   <div class="freshness" id="freshness" title="Kur tazeliği">
     <span class="dot" id="freshness-dot"></span>
     <span class="freshness-text" id="freshness-text">KUR YOK</span>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Koyu/aydınlık tema değiştir">🌙</button>
   </div>
 </header>
 

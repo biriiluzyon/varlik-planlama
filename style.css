@@ -31,8 +31,79 @@
   --green-bg: #ebf3ec;
 
   --accent: #2383e2;
+  --shadow: rgba(15, 15, 15, 0.04);
   --mono: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --radius: 7px;
+}
+
+/* ---------- Koyu tema: sistem tercihi (kullanıcı elle "light" seçmediyse) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #191919;
+    --bg-2: #202020;
+    --panel: #191919;
+    --panel-2: #202020;
+    --panel-3: #191919;
+    --border: #2f2f2f;
+    --border-lit: #3d3d3d;
+    --text: #e6e6e4;
+    --text-dim: #9b9a97;
+    --text-dimmer: #6f6e69;
+
+    --gold: #e3a548;
+    --gold-dim: #d9730d;
+    --gold-bg: rgba(233, 168, 105, 0.13);
+
+    --cyan: #6bb1e0;
+    --cyan-dim: #337ea9;
+    --cyan-bg: rgba(82, 156, 202, 0.13);
+    --cyan-glow: rgba(82, 156, 202, 0.16);
+
+    --red: #ff8f87;
+    --red-dim: #e0605a;
+    --red-bg: rgba(255, 115, 105, 0.13);
+
+    --green: #6bc79f;
+    --green-dim: #4dab9a;
+    --green-bg: rgba(77, 171, 154, 0.13);
+
+    --accent: #4d9fe8;
+    --shadow: rgba(0, 0, 0, 0.28);
+  }
+}
+
+/* ---------- Koyu tema: kullanıcının elle seçtiği tercih (sistem ne olursa olsun kazanır) ---------- */
+:root[data-theme="dark"] {
+  --bg: #191919;
+  --bg-2: #202020;
+  --panel: #191919;
+  --panel-2: #202020;
+  --panel-3: #191919;
+  --border: #2f2f2f;
+  --border-lit: #3d3d3d;
+  --text: #e6e6e4;
+  --text-dim: #9b9a97;
+  --text-dimmer: #6f6e69;
+
+  --gold: #e3a548;
+  --gold-dim: #d9730d;
+  --gold-bg: rgba(233, 168, 105, 0.13);
+
+  --cyan: #6bb1e0;
+  --cyan-dim: #337ea9;
+  --cyan-bg: rgba(82, 156, 202, 0.13);
+  --cyan-glow: rgba(82, 156, 202, 0.16);
+
+  --red: #ff8f87;
+  --red-dim: #e0605a;
+  --red-bg: rgba(255, 115, 105, 0.13);
+
+  --green: #6bc79f;
+  --green-dim: #4dab9a;
+  --green-bg: rgba(77, 171, 154, 0.13);
+
+  --accent: #4d9fe8;
+  --shadow: rgba(0, 0, 0, 0.28);
 }
 
 * { box-sizing: border-box; }
@@ -66,6 +137,28 @@ body {
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
+
+.theme-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 1;
+}
+.theme-toggle:hover { background: var(--bg); }
 
 .gauge {
   padding: 12px 6px 10px;
@@ -108,6 +201,7 @@ body {
   color: var(--text-dim);
   font-weight: 500;
   border-top: 1px solid var(--border);
+  position: relative;
 }
 
 .dot {
@@ -269,7 +363,7 @@ textarea { font-size: 13px; resize: vertical; }
   letter-spacing: 0;
   text-transform: none;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.04);
+  box-shadow: 0 1px 2px var(--shadow);
 }
 .btn:hover { background: var(--bg-2); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
@@ -459,7 +553,7 @@ input.invalid, select.invalid, textarea.invalid {
   background: var(--bg);
   border-top: 1px solid var(--border);
   z-index: 10;
-  box-shadow: 0 -1px 8px rgba(15, 15, 15, 0.03);
+  box-shadow: 0 -1px 8px var(--shadow);
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
