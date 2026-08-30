@@ -1,11 +1,13 @@
-const CACHE = 'varlik-takip-v9';
+const CACHE = 'varlik-takip-v10';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './manifest.json',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
