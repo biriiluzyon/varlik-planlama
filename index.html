@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" id="meta-theme-color">
-<title>Varlık ve Harcama Takip</title>
+<title>Varlık Planlama</title>
 <script>
   // Kayıtlı tema tercihini CSS boyanmadan önce uygula (aydınlık/koyu geçişte titreme olmasın)
   try {
@@ -14,7 +14,10 @@
 </script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Varlık Planlama">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -223,20 +226,26 @@
     <h2 class="view-title">🎯 Uzun Vadeli Plan</h2>
 
     <div class="panel">
-      <h3 class="panel-title">Aylık Birikim Geçmişi</h3>
+      <h3 class="panel-title">1. Bu Ay Ne Oldu? (Aylık Birikim Geçmişi)</h3>
+      <p class="hint">Her ay bittiğinde "Bu Ayı Kaydet"e basın: o günkü toplam varlığınızın fotoğrafı alınır. Asıl ölçü <b>gram</b>dır —
+        TL toplamı altın pahalandığı için de artabilir, gram sayısı ise yalnızca gerçekten para eklediğinizde artar. Aşağıda ikisi ayrıştırılır.</p>
       <button type="button" class="btn btn-primary" id="btn-bu-ay-kaydet">Bu Ayı Kaydet</button>
+      <ul id="birikim-yorum" class="obs-list"></ul>
       <div class="table-wrap">
         <table id="tbl-birikim">
           <thead><tr><th>Ay</th><th>TL Toplam</th><th>Gram</th><th>Δ Gram</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
-      <p class="empty-hint" id="birikim-empty">Henüz kayıt yok.</p>
+      <p class="empty-hint" id="birikim-empty">Henüz kayıt yok. İlk kaydı almak için yukarıdaki düğmeye basın.</p>
       <div id="birikim-grafik" class="chart-wrap"></div>
     </div>
 
     <div class="panel">
-      <h3 class="panel-title">Plan Girdileri</h3>
+      <h3 class="panel-title">2. Bundan Sonrası: Projeksiyon Girdileri</h3>
+      <p class="hint">Bu bölüm geleceğe dönük basit bir tahmindir; yukarıdaki geçmiş kayıtlarla otomatik bağlantılı değildir, siz ne kadar
+        biriktirmeyi <b>planladığınızı</b> girersiniz. Başlangıç noktası olarak Varlık sekmesindeki gram altın + çeyrek altın kalemleriniz alınır
+        (TL/döviz/hisse dahil edilmez — onlar altına çevrilmiş "hedef" değil, ayrı varlık türleri sayılır).</p>
       <form id="form-plan" class="grid-form">
         <label>Aylık Birikim (TL)
           <input type="text" inputmode="decimal" id="p-aylik">
@@ -255,10 +264,16 @@
         </label>
         <button type="submit" class="btn btn-primary">Hesapla</button>
       </form>
+      <p class="hint">
+        <b>Aylık Birikim:</b> her ay altın almak için ayırmayı düşündüğünüz TL. ·
+        <b>Altın Yıllık Artış:</b> altın fiyatının yılda ortalama yüzde kaç değer kazanacağını varsaydığınız oran (iyimser bir tahmindir, garanti değildir). ·
+        <b>Aylık Birikim Yıllık Artışı:</b> zamanla maaşınız/geliriniz arttıkça, her ay ayırdığınız TL miktarının da yılda yüzde kaç artacağı (artış beklemiyorsanız 0 girin). ·
+        <b>Hedef:</b> ulaşmak istediğiniz toplam gram altın (boş bırakabilirsiniz).
+      </p>
     </div>
 
     <div class="panel">
-      <h3 class="panel-title">Sonuç</h3>
+      <h3 class="panel-title">3. Projeksiyon Sonucu</h3>
       <div id="plan-sonuc" class="kv-list"></div>
       <div id="plan-grafik" class="chart-wrap"></div>
     </div>

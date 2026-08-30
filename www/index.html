@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" id="meta-theme-color">
+<title>Varlık Planlama</title>
+<script>
+  // Kayıtlı tema tercihini CSS boyanmadan önce uygula (aydınlık/koyu geçişte titreme olmasın)
+  try {
+    var t = localStorage.getItem('vt_theme');
+    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+</script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Varlık Planlama">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="gaugebank" id="gaugebank">
+  <div class="gauge">
+    <span class="gauge-label">TL</span>
+    <span class="gauge-value" id="g-tl">0,00</span>
+  </div>
+  <div class="gauge">
+    <span class="gauge-label">USD</span>
+    <span class="gauge-value" id="g-usd">0,00</span>
+  </div>
+  <div class="gauge">
+    <span class="gauge-label">EUR</span>
+    <span class="gauge-value" id="g-eur">0,00</span>
+  </div>
+  <div class="gauge">
+    <span class="gauge-label">GR ALTIN</span>
+    <span class="gauge-value" id="g-gram">0,00</span>
+  </div>
+  <div class="freshness" id="freshness" title="Kur tazeliği">
+    <span class="dot" id="freshness-dot"></span>
+    <span class="freshness-text" id="freshness-text">KUR YOK</span>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Koyu/aydınlık tema değiştir">🌙</button>
+  </div>
+</header>
+
+<main id="views">
+
+  <!-- DURUM -->
+  <section class="view active" id="view-durum" data-view="durum">
+    <h2 class="view-title">🏠 Durum</h2>
+    <div class="panel">
+      <h3 class="panel-title">Özet</h3>
+      <div id="durum-ozet" class="kv-list"></div>
+    </div>
+    <div class="panel">
+      <h3 class="panel-title">Gözlemler</h3>
+      <ul id="durum-yorumlar" class="obs-list"></ul>
+      <p class="disclaimer">Bunlar girdiğiniz veriden çıkan gözlemlerdir; yatırım tavsiyesi değildir.</p>
+    </div>
+  </section>
+
+  <!-- VARLIK -->
+  <section class="view" id="view-varlik" data-view="varlik">
+    <h2 class="view-title">💰 Varlıklar</h2>
+    <div class="panel">
+      <h3 class="panel-title">Kalem Ekle</h3>
+      <form id="form-varlik" class="grid-form">
+        <label>Ad
+          <input type="text" id="v-ad" maxlength="40" required>
+        </label>
+        <label>Tür
+          <select id="v-tur">
+            <option value="gram_altin">Gram Altın</option>
+            <option value="ceyrek_altin">Çeyrek Altın</option>
+            <option value="gram_gumus">Gram Gümüş</option>
+            <option value="tl">TL Nakit / Mevduat</option>
+            <option value="usd">Dolar</option>
+            <option value="eur">Euro</option>
+            <option value="custom">Hisse / Fon / Kripto</option>
+          </select>
+        </label>
+        <label>Miktar
+          <input type="text" inputmode="decimal" id="v-miktar" required>
+        </label>
+        <label id="v-fiyat-wrap" class="hidden">Birim Fiyat (TL)
+          <input type="text" inputmode="decimal" id="v-fiyat">
+        </label>
+        <button type="submit" class="btn btn-primary" id="v-submit">Ekle</button>
+        <button type="button" class="btn btn-cancel hidden" id="v-cancel">Vazgeç</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h3 class="panel-title">Kalemler</h3>
+      <div class="table-wrap">
+        <table id="tbl-varlik">
+          <thead><tr><th>Ad</th><th>Tür</th><th>Miktar</th><th>Değer (TL)</th><th>Pay</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty-hint" id="varlik-empty">Henüz kalem eklenmedi.</p>
+    </div>
+  </section>
+
+  <!-- HARCAMA -->
+  <section class="view" id="view-harcama" data-view="harcama">
+    <h2 class="view-title">🧾 Harcamalar</h2>
+
+    <div class="panel">
+      <h3 class="panel-title">Tek Kalem</h3>
+      <form id="form-harcama-tek" class="grid-form">
+        <label>Tarih
+          <input type="date" id="h-tarih" required>
+        </label>
+        <label>Kategori
+          <select id="h-kategori"></select>
+        </label>
+        <label>Açıklama
+          <input type="text" id="h-aciklama" maxlength="60">
+        </label>
+        <label>Tutar (TL)
+          <input type="text" inputmode="decimal" id="h-tutar" required>
+        </label>
+        <button type="submit" class="btn btn-primary" id="h-submit">Ekle</button>
+        <button type="button" class="btn btn-cancel hidden" id="h-cancel">Vazgeç</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">Aylık Kategori Toplamı</h3>
+      <form id="form-harcama-ay" class="grid-form">
+        <label>Ay
+          <input type="month" id="ha-ay" required>
+        </label>
+        <label>Kategori
+          <select id="ha-kategori"></select>
+        </label>
+        <label>Toplam Tutar (TL)
+          <input type="text" inputmode="decimal" id="ha-tutar" required>
+        </label>
+        <button type="submit" class="btn btn-primary" id="ha-submit">Kaydet</button>
+        <button type="button" class="btn btn-cancel hidden" id="ha-cancel">Vazgeç</button>
+      </form>
+      <p class="hint">Aynı ay + kategoriye tekrar yazarsanız üzerine yazılır. 0 girilirse kayıt silinir.</p>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">Dönem Özeti</h3>
+      <label class="inline-label">Ay
+        <input type="month" id="donem-ay">
+      </label>
+      <div id="donem-ozet" class="kv-list"></div>
+      <div id="donem-grafik" class="chart-wrap"></div>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">Tek Kalem Kayıtları</h3>
+      <div class="table-wrap">
+        <table id="tbl-harcama-tek">
+          <thead><tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty-hint" id="harcama-tek-empty">Kayıt yok.</p>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">Aylık Kategori Kayıtları</h3>
+      <div class="table-wrap">
+        <table id="tbl-harcama-ay">
+          <thead><tr><th>Ay</th><th>Kategori</th><th>Tutar</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty-hint" id="harcama-ay-empty">Kayıt yok.</p>
+    </div>
+  </section>
+
+  <!-- BİRİKİM (aylık birikim geçmişi eklendi durum kısayolu olmadan burada değil; ayrı sekme yok, spec 3. maddeyi Durum/Plan ile ilişkilendirdik) -->
+
+  <!-- BEKLENEN -->
+  <section class="view" id="view-beklenen" data-view="beklenen">
+    <h2 class="view-title">⏳ Beklenen Harcamalar</h2>
+    <div class="panel">
+      <h3 class="panel-title">Kalem Ekle</h3>
+      <form id="form-beklenen" class="grid-form">
+        <label>Ne için
+          <input type="text" id="b-ad" maxlength="40" required>
+        </label>
+        <label>Tarih
+          <input type="date" id="b-tarih" required>
+        </label>
+        <label>Tutar (TL)
+          <input type="text" inputmode="decimal" id="b-tutar" required>
+        </label>
+        <button type="submit" class="btn btn-primary" id="b-submit">Ekle</button>
+        <button type="button" class="btn btn-cancel hidden" id="b-cancel">Vazgeç</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <label class="checkbox-label">
+        <input type="checkbox" id="b-dahil-et">
+        Aylık birikimi hesaba kat
+      </label>
+      <div id="beklenen-ozet" class="kv-list"></div>
+      <div id="beklenen-grafik" class="chart-wrap"></div>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">Zaman Çizelgesi</h3>
+      <div class="table-wrap">
+        <table id="tbl-beklenen">
+          <thead><tr><th>Ne için</th><th>Tarih</th><th>Tutar</th><th>Kalan (TL)</th><th>Kalan (gr)</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty-hint" id="beklenen-empty">Kayıt yok.</p>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section class="view" id="view-plan" data-view="plan">
+    <h2 class="view-title">🎯 Uzun Vadeli Plan</h2>
+
+    <div class="panel">
+      <h3 class="panel-title">1. Bu Ay Ne Oldu? (Aylık Birikim Geçmişi)</h3>
+      <p class="hint">Her ay bittiğinde "Bu Ayı Kaydet"e basın: o günkü toplam varlığınızın fotoğrafı alınır. Asıl ölçü <b>gram</b>dır —
+        TL toplamı altın pahalandığı için de artabilir, gram sayısı ise yalnızca gerçekten para eklediğinizde artar. Aşağıda ikisi ayrıştırılır.</p>
+      <button type="button" class="btn btn-primary" id="btn-bu-ay-kaydet">Bu Ayı Kaydet</button>
+      <ul id="birikim-yorum" class="obs-list"></ul>
+      <div class="table-wrap">
+        <table id="tbl-birikim">
+          <thead><tr><th>Ay</th><th>TL Toplam</th><th>Gram</th><th>Δ Gram</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty-hint" id="birikim-empty">Henüz kayıt yok. İlk kaydı almak için yukarıdaki düğmeye basın.</p>
+      <div id="birikim-grafik" class="chart-wrap"></div>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">2. Bundan Sonrası: Projeksiyon Girdileri</h3>
+      <p class="hint">Bu bölüm geleceğe dönük basit bir tahmindir; yukarıdaki geçmiş kayıtlarla otomatik bağlantılı değildir, siz ne kadar
+        biriktirmeyi <b>planladığınızı</b> girersiniz. Başlangıç noktası olarak Varlık sekmesindeki gram altın + çeyrek altın kalemleriniz alınır
+        (TL/döviz/hisse dahil edilmez — onlar altına çevrilmiş "hedef" değil, ayrı varlık türleri sayılır).</p>
+      <form id="form-plan" class="grid-form">
+        <label>Aylık Birikim (TL)
+          <input type="text" inputmode="decimal" id="p-aylik">
+        </label>
+        <label>Süre (yıl)
+          <input type="text" inputmode="decimal" id="p-sure">
+        </label>
+        <label>Altın Yıllık Artış (%)
+          <input type="text" inputmode="decimal" id="p-altin-artis">
+        </label>
+        <label>Aylık Birikim Yıllık Artışı (%)
+          <input type="text" inputmode="decimal" id="p-birikim-artis">
+        </label>
+        <label>Hedef (gram altın)
+          <input type="text" inputmode="decimal" id="p-hedef">
+        </label>
+        <button type="submit" class="btn btn-primary">Hesapla</button>
+      </form>
+      <p class="hint">
+        <b>Aylık Birikim:</b> her ay altın almak için ayırmayı düşündüğünüz TL. ·
+        <b>Altın Yıllık Artış:</b> altın fiyatının yılda ortalama yüzde kaç değer kazanacağını varsaydığınız oran (iyimser bir tahmindir, garanti değildir). ·
+        <b>Aylık Birikim Yıllık Artışı:</b> zamanla maaşınız/geliriniz arttıkça, her ay ayırdığınız TL miktarının da yılda yüzde kaç artacağı (artış beklemiyorsanız 0 girin). ·
+        <b>Hedef:</b> ulaşmak istediğiniz toplam gram altın (boş bırakabilirsiniz).
+      </p>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">3. Projeksiyon Sonucu</h3>
+      <div id="plan-sonuc" class="kv-list"></div>
+      <div id="plan-grafik" class="chart-wrap"></div>
+    </div>
+  </section>
+
+  <!-- KUR -->
+  <section class="view" id="view-kur" data-view="kur">
+    <h2 class="view-title">💱 Kurlar</h2>
+    <div class="panel">
+      <button type="button" class="btn btn-primary" id="btn-kur-guncelle">Kurları Güncelle</button>
+      <span id="kur-durum" class="hint"></span>
+      <form id="form-kur" class="grid-form">
+        <label>Dolar (TL)
+          <input type="text" inputmode="decimal" id="k-usd">
+        </label>
+        <label>Euro (TL)
+          <input type="text" inputmode="decimal" id="k-eur">
+        </label>
+        <label>Gram Altın (TL)
+          <input type="text" inputmode="decimal" id="k-gram">
+        </label>
+        <label>Gram Gümüş (TL)
+          <input type="text" inputmode="decimal" id="k-gumus">
+        </label>
+        <label>Çeyrek Altın (TL)
+          <input type="text" inputmode="decimal" id="k-ceyrek">
+        </label>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+      </form>
+      <p class="hint" id="kur-guncellenme"></p>
+    </div>
+    <div class="panel">
+      <h3 class="panel-title">Yedekleme</h3>
+      <button type="button" class="btn" id="btn-kopyala">Verileri Panoya Kopyala</button>
+      <p class="hint">Tüm veriler cihazınızda kalır. Bu yalnızca elle yedek almanız içindir.</p>
+      <details>
+        <summary>Yedekten Geri Yükle</summary>
+        <textarea id="restore-input" rows="4" placeholder="Buraya yapıştırın"></textarea>
+        <button type="button" class="btn" id="btn-geri-yukle">Geri Yükle</button>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab active" data-tab="durum"><span class="tab-ico">🏠</span><span>Durum</span></button>
+  <button class="tab" data-tab="varlik"><span class="tab-ico">💰</span><span>Varlık</span></button>
+  <button class="tab" data-tab="harcama"><span class="tab-ico">🧾</span><span>Harcama</span></button>
+  <button class="tab" data-tab="beklenen"><span class="tab-ico">⏳</span><span>Beklenen</span></button>
+  <button class="tab" data-tab="plan"><span class="tab-ico">🎯</span><span>Plan</span></button>
+  <button class="tab" data-tab="kur"><span class="tab-ico">💱</span><span>Kur</span></button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>

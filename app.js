@@ -94,6 +94,14 @@ function fmtDateTR(d) {
 function todayISO() { return new Date().toISOString().slice(0, 10); }
 function currentMonthKey() { return new Date().toISOString().slice(0, 7); }
 
+const MONTH_NAMES_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+// "2026-08" -> "Ağustos 2026" (birikim geçmişi tablosunda ve gözlemlerde okunaklı ay adı için)
+function monthLabelTR(key) {
+  const [y, m] = key.split('-').map(Number);
+  const name = MONTH_NAMES_TR[(m || 1) - 1] || key;
+  return `${name} ${y}`;
+}
+
 function monthKeyOf(dateStr) { return dateStr.slice(0, 7); }
 
 function monthsBetween(d1, d2) {
@@ -391,7 +399,7 @@ function renderBirikim() {
     const deltaClass = delta === null ? '' : (delta >= 0 ? 'v green' : 'v red');
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td>${h.month}</td>
+      <td>${monthLabelTR(h.month)}</td>
       <td>${fmtNum(h.tl, 2)}</td>
       <td class="v gold">${fmtNum(h.gram, 2)}</td>
       <td class="${deltaClass}">${deltaTxt}</td>`;
@@ -399,6 +407,18 @@ function renderBirikim() {
   });
   document.getElementById('birikim-empty').style.display = hist.length ? 'none' : 'block';
   document.getElementById('birikim-grafik').innerHTML = lineChart(hist.map((h) => h.gram), { color: 'var(--gold)' });
+
+  // "Bu ay ne oldu": TL değişimini fiyat artışı / gerçek katkı olarak ayrıştıran anlatı.
+  const list = document.getElementById('birikim-yorum');
+  if (list) {
+    list.innerHTML = '';
+    birikimOzetGozlemleri().forEach((o) => {
+      const li = document.createElement('li');
+      if (o.cls) li.className = o.cls;
+      li.textContent = o.text;
+      list.appendChild(li);
+    });
+  }
 }
 
 /* ---------------------------------------------------------------------
@@ -513,11 +533,13 @@ function renderPlan() {
   }
 
   document.getElementById('plan-sonuc').innerHTML = `
-    <div class="kv-row"><span class="k">Süre Sonu Gram</span><span class="v gold">${fmtNum(gram, 2)} gr</span></div>
-    <div class="kv-row"><span class="k">Bugünkü Fiyatla Karşılığı</span><span class="v">${fmtNum(valueToday, 2)} TL</span></div>
-    <div class="kv-row"><span class="k">O Günkü (Vade) Fiyatla Karşılığı</span><span class="v">${fmtNum(valueFuture, 2)} TL</span></div>
-    <div class="kv-row"><span class="k">Cepten Çıkan Toplam</span><span class="v cyan">${fmtNum(totalSpent, 2)} TL</span></div>
-    <div class="kv-row"><span class="k">Hedefe Ulaşma Süresi</span><span class="v">${targetTxt}</span></div>`;
+    <div class="kv-row"><span class="k">Başlangıç (şu anki gram/çeyrek altınınız)</span><span class="v gold">${fmtNum(startGram, 2)} gr</span></div>
+    <div class="kv-row"><span class="k">${p.years} Yıl Sonra Toplam Gram</span><span class="v gold">${fmtNum(gram, 2)} gr</span></div>
+    <div class="kv-row"><span class="k">Bugünün Parasıyla Değeri (${fmtNum(goldPrice0, 0)} TL/gr'dan)</span><span class="v">${fmtNum(valueToday, 2)} TL</span></div>
+    <div class="kv-row"><span class="k">O Günkü Beklenen Fiyatla Değeri</span><span class="v">${fmtNum(valueFuture, 2)} TL</span></div>
+    <div class="kv-row"><span class="k">Bu Süre Boyunca Cepten Çıkan Toplam</span><span class="v cyan">${fmtNum(totalSpent, 2)} TL</span></div>
+    <div class="kv-row"><span class="k">Hedefe (${fmtNum(p.targetGram || 0, 2)} gr) Ulaşma Süresi</span><span class="v">${targetTxt}</span></div>
+    <p class="hint">"Bugünün Parasıyla Değeri" enflasyondan arındırılmış gerçek kazancınızı, "O Günkü Beklenen Fiyatla Değeri" ise altın varsayılan oranda pahalanırsa o tarihte kaç TL edeceğini gösterir.</p>`;
 
   document.getElementById('plan-grafik').innerHTML = lineChart(series, { color: 'var(--gold)' });
 }
@@ -548,6 +570,42 @@ function renderKur() {
    Render: Durum + Yorumlar
    --------------------------------------------------------------------- */
 
+// "Bu ay ne oldu" anlatısı: TL toplamdaki değişimi fiyat artışı / gerçek katkı
+// olarak ayrıştırır. Hem Durum sekmesindeki yorumlarda hem Plan sekmesindeki
+// birikim geçmişi panelinde kullanılır (bkz. isterler.md madde 3 ve 7).
+function birikimOzetGozlemleri() {
+  const obs = [];
+  const hist = sortedSavingsHistory();
+  if (hist.length < 2) {
+    if (hist.length === 1) {
+      obs.push({ cls: '', text: `İlk kayıt alındı: ${monthLabelTR(hist[0].month)}, ${fmtNum(hist[0].gram, 2)} gr. Karşılaştırma için gelecek ay tekrar "Bu Ayı Kaydet" deyin.` });
+    }
+    return obs;
+  }
+  const last = hist[hist.length - 1], prev = hist[hist.length - 2];
+  const deltaGram = last.gram - prev.gram;
+  const deltaTL = last.tl - prev.tl;
+  const savingPartTL = deltaGram * last.goldPrice;
+  const pricePartTL = deltaTL - savingPartTL;
+  const dir = deltaGram >= 0 ? 'good' : 'warn';
+  obs.push({
+    cls: dir,
+    text: `${monthLabelTR(prev.month)} → ${monthLabelTR(last.month)}: gram varlığınız ${deltaGram >= 0 ? '+' : ''}${fmtNum(deltaGram, 2)} gr değişti ` +
+      `(${monthLabelTR(prev.month)} sonunda ${fmtNum(prev.gram, 2)} gr, ${monthLabelTR(last.month)} sonunda ${fmtNum(last.gram, 2)} gr). ` +
+      `TL toplamındaki ${fmtNum(deltaTL, 0)} TL'lik değişimin ${fmtNum(pricePartTL, 0)} TL'si altın fiyatının artmasından, ${fmtNum(savingPartTL, 0)} TL'si sizin gerçekten eklediğinizden geliyor.`
+  });
+
+  if (hist.length >= 3) {
+    const prev2 = hist[hist.length - 3];
+    const prevDeltaGram = prev.gram - prev2.gram;
+    if (Math.abs(prevDeltaGram) > 0.0001) {
+      const faster = Math.abs(deltaGram) > Math.abs(prevDeltaGram);
+      obs.push({ cls: faster ? 'good' : 'warn', text: `Birikim hızınız önceki döneme göre ${faster ? 'arttı' : 'yavaşladı'} (${fmtNum(prevDeltaGram, 2)} gr → ${fmtNum(deltaGram, 2)} gr).` });
+    }
+  }
+  return obs;
+}
+
 function buildObservations() {
   const obs = [];
   const t = computeTotals();
@@ -565,29 +623,7 @@ function buildObservations() {
   }
 
   // 2 & 3. Birikim geçmişi
-  const hist = sortedSavingsHistory();
-  if (hist.length >= 2) {
-    const last = hist[hist.length - 1], prev = hist[hist.length - 2];
-    const deltaGram = last.gram - prev.gram;
-    const deltaTL = last.tl - prev.tl;
-    const savingPartTL = deltaGram * last.goldPrice;
-    const pricePartTL = deltaTL - savingPartTL;
-    const dir = deltaGram >= 0 ? 'good' : 'warn';
-    obs.push({
-      cls: dir,
-      text: `Son ayda gram varlığınız ${deltaGram >= 0 ? '+' : ''}${fmtNum(deltaGram, 2)} gr değişti. ` +
-        `TL toplamındaki ${fmtNum(deltaTL, 0)} TL'lik değişimin ${fmtNum(pricePartTL, 0)} TL'si fiyat artışından, ${fmtNum(savingPartTL, 0)} TL'si sizin kattığınızdan geliyor.`
-    });
-
-    if (hist.length >= 3) {
-      const prev2 = hist[hist.length - 3];
-      const prevDeltaGram = prev.gram - prev2.gram;
-      if (Math.abs(prevDeltaGram) > 0.0001) {
-        const faster = Math.abs(deltaGram) > Math.abs(prevDeltaGram);
-        obs.push({ cls: faster ? 'good' : 'warn', text: `Birikim hızınız önceki döneme göre ${faster ? 'arttı' : 'yavaşladı'}.` });
-      }
-    }
-  }
+  obs.push(...birikimOzetGozlemleri());
 
   // 4 & 5. Bu ayki harcama
   const thisMonth = currentMonthKey();
@@ -661,18 +697,28 @@ function renderAll() {
    Kur servisleri (best-effort, sessiz başarısızlık)
    --------------------------------------------------------------------- */
 
-// Truncgil: dolar, euro, gram altın, gram gümüş ve çeyrek altının gerçek
-// piyasa fiyatını tek istekte veren açık bir Türkiye finans servisi.
-async function fetchTruncgil() {
-  const res = await fetch('https://finans.truncgil.com/v4/today.json');
-  const data = await res.json();
-  const mid = (o) => (o && Number.isFinite(o.Buying) && Number.isFinite(o.Selling)) ? (o.Buying + o.Selling) / 2 : null;
+// GenelPara: dolar, euro, gram altın, gram gümüş ve çeyrek altının gerçek
+// piyasa fiyatını veren açık, anahtar gerektirmeyen bir Türkiye finans servisi.
+// (Not: bu uygulama daha önce finans.truncgil.com kullanıyordu; o servis
+// kalıcı olarak boş yanıt döner hale geldiği için genelpara.com'a geçildi.)
+async function fetchGenelpara() {
+  const mid = (o) => {
+    const a = o ? Number(String(o.alis).replace(',', '.')) : NaN;
+    const s = o ? Number(String(o.satis).replace(',', '.')) : NaN;
+    return (Number.isFinite(a) && Number.isFinite(s)) ? (a + s) / 2 : null;
+  };
+  const [dovizRes, altinRes] = await Promise.all([
+    fetch('https://api.genelpara.com/json/?list=doviz&sembol=all'),
+    fetch('https://api.genelpara.com/json/?list=altin&sembol=all')
+  ]);
+  const doviz = await dovizRes.json();
+  const altin = await altinRes.json();
   const out = {
-    usd: mid(data.USD),
-    eur: mid(data.EUR),
-    goldGram: mid(data.GRA),
-    silverGram: mid(data.GUMUS),
-    quarterGold: mid(data.CEYREKALTIN)
+    usd: mid(doviz.data && doviz.data.USD),
+    eur: mid(doviz.data && doviz.data.EUR),
+    goldGram: mid(altin.data && altin.data.GA),
+    silverGram: mid(altin.data && altin.data.GAG),
+    quarterGold: mid(altin.data && altin.data.C)
   };
   if (!out.usd && !out.goldGram) throw new Error('kur verisi yok');
   return out;
@@ -683,7 +729,7 @@ async function updateRatesFromNetwork() {
   statusEl.textContent = 'Güncelleniyor…';
   let anySuccess = false;
   try {
-    const r = await fetchTruncgil();
+    const r = await fetchGenelpara();
     Object.keys(r).forEach((k) => { if (r[k]) { state.rates[k] = r[k]; anySuccess = true; } });
   } catch (e) { /* sessizce yut, elle giriş geçerliliğini korur */ }
 

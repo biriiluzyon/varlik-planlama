@@ -1,13 +1,13 @@
 {
-  "name": "Varlık ve Harcama Takip",
-  "short_name": "Varlık Takip",
+  "name": "Varlık Planlama",
+  "short_name": "Varlık Planlama",
   "description": "Kişisel varlık, harcama ve birikim takip paneli",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#191919",
+  "theme_color": "#191919",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
